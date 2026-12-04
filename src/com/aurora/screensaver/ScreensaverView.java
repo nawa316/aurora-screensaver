@@ -52,7 +52,6 @@ public final class ScreensaverView extends FrameLayout {
 
     private static final int COLOR_TEXT = 0xFFF5F9FF;
     private static final int COLOR_MUTED = 0xFF93A4BA;
-    private static final int COLOR_SOFT = 0xFFC6D3E6;
     private static final int COLOR_ACCENT = 0xFF7FB2FF;
 
     private final boolean interactive;
@@ -71,6 +70,7 @@ public final class ScreensaverView extends FrameLayout {
     private TextView weatherDetail;
     private LinearLayout weatherCard;
     private TextView emptyHint;
+    private CelestialView celestialView;
 
     private Slideshow slideshow;
     private boolean photosLoaded;
@@ -119,6 +119,7 @@ public final class ScreensaverView extends FrameLayout {
     /** Starts the clock, photo slideshow and (when stale) the weather refresh. */
     public void startScreen() {
         startClock();
+        celestialView.startAnimation();
         if (!photosLoaded) {
             reloadPhotos(false);
         }
@@ -137,6 +138,7 @@ public final class ScreensaverView extends FrameLayout {
     /** Pauses all timers and animations (screen off, activity paused, dream stopped). */
     public void stopScreen() {
         stopClock();
+        celestialView.stopAnimation();
         weatherHandler.removeCallbacks(weatherRefresh);
         slideshow.stop();
     }
@@ -152,10 +154,6 @@ public final class ScreensaverView extends FrameLayout {
     /** Recomputes text sizes after a configuration change (used by the dream). */
     public void refreshLayout() {
         applySizes();
-        if (photosLoaded && slideshow.size() > 0) {
-            slideshow.stop();
-            slideshow.start();
-        }
     }
 
     public void handleActivityResult(int requestCode, int resultCode, Intent data) {
@@ -209,7 +207,6 @@ public final class ScreensaverView extends FrameLayout {
         buildClock(overlay);
         buildWeatherCard(overlay);
         buildGear(overlay);
-        buildEmptyHint(overlay);
 
         slideshow = new Slideshow(getContext(), photoA, photoB, new Slideshow.Listener() {
             @Override
@@ -227,6 +224,13 @@ public final class ScreensaverView extends FrameLayout {
     private void buildClock(FrameLayout parent) {
         LinearLayout block = new LinearLayout(getContext());
         block.setOrientation(LinearLayout.VERTICAL);
+
+        celestialView = new CelestialView(getContext());
+        LinearLayout.LayoutParams celestialLp = new LinearLayout.LayoutParams(
+                dp(240), dp(90));
+        celestialLp.gravity = Gravity.CENTER_HORIZONTAL;
+        celestialLp.bottomMargin = dp(2);
+        block.addView(celestialView, celestialLp);
 
         dateView = new TextView(getContext());
         dateView.setTextColor(0xFFB9C7DB);
@@ -266,6 +270,17 @@ public final class ScreensaverView extends FrameLayout {
         block.addView(dateView);
         block.addView(clockRow);
         block.addView(placeView);
+
+        emptyHint = new TextView(getContext());
+        emptyHint.setText(interactive
+                ? "Ketuk \u2699 di kiri atas untuk memilih folder foto"
+                : "Galeri belum diisi \u2014 buka aplikasi untuk memilih folder foto");
+        emptyHint.setTextColor(COLOR_ACCENT);
+        emptyHint.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f);
+        emptyHint.setPadding(0, dp(4), 0, 0);
+        emptyHint.setShadowLayer(dp(8), 0f, dp(2), 0xAA000000);
+        emptyHint.setVisibility(View.GONE);
+        block.addView(emptyHint);
 
         FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT,
@@ -361,28 +376,6 @@ public final class ScreensaverView extends FrameLayout {
         parent.addView(gear, lp);
     }
 
-    private void buildEmptyHint(FrameLayout parent) {
-        emptyHint = new TextView(getContext());
-        emptyHint.setText(interactive
-                ? "\uD83D\uDDBC\uFE0F\n\nGaleri belum diisi\nKetuk \u2699 lalu pilih folder foto"
-                : "\uD83D\uDDBC\uFE0F\n\nGaleri belum diisi\nBuka aplikasi Aurora lalu pilih folder foto");
-        emptyHint.setTextColor(COLOR_SOFT);
-        emptyHint.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f);
-        emptyHint.setGravity(Gravity.CENTER);
-        emptyHint.setLineSpacing(dp(4), 1f);
-        emptyHint.setPadding(dp(28), dp(24), dp(28), dp(24));
-        emptyHint.setBackground(rounded(0x73070B12, dp(18), 0x1FFFFFFF));
-        emptyHint.setVisibility(View.GONE);
-
-        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT,
-                Gravity.CENTER);
-        lp.leftMargin = dp(24);
-        lp.rightMargin = dp(24);
-        parent.addView(emptyHint, lp);
-    }
-
     private void applySizes() {
         DisplayMetrics dm = getResources().getDisplayMetrics();
         float widthDp = dm.widthPixels / dm.density;
@@ -397,6 +390,16 @@ public final class ScreensaverView extends FrameLayout {
 
         placeView.setMaxWidth((int) (dm.widthPixels * 0.68f));
         dateView.setMaxWidth((int) (dm.widthPixels * 0.82f));
+
+        int arcWidth = Math.min(dp(360), Math.max(dp(160), (int) (dm.widthPixels * 0.62f)));
+        int arcHeight = Math.round(arcWidth * 0.34f) + dp(24);
+        LinearLayout.LayoutParams arcLp =
+                (LinearLayout.LayoutParams) celestialView.getLayoutParams();
+        if (arcLp.width != arcWidth || arcLp.height != arcHeight) {
+            arcLp.width = arcWidth;
+            arcLp.height = arcHeight;
+            celestialView.setLayoutParams(arcLp);
+        }
     }
 
     // -------------------------------------------------------------- photos
@@ -554,7 +557,19 @@ public final class ScreensaverView extends FrameLayout {
         placeView.setText(place + "  \u00B7  diperbarui "
                 + shortTimeFormat.format(new Date(weather.fetchedAt)));
 
-        prefs.edit().putLong(Prefs.KEY_LAST_WEATHER, weather.fetchedAt).apply();
+        int sunrise = parseTimeOfDay(weather.sunrise,
+                prefs.getInt(Prefs.KEY_SUNRISE, 6 * 60));
+        int sunset = parseTimeOfDay(weather.sunset,
+                prefs.getInt(Prefs.KEY_SUNSET, 18 * 60));
+
+        SharedPreferences.Editor editor = prefs.edit()
+                .putLong(Prefs.KEY_LAST_WEATHER, weather.fetchedAt);
+        if (sunrise != sunset) {
+            editor.putInt(Prefs.KEY_SUNRISE, sunrise)
+                    .putInt(Prefs.KEY_SUNSET, sunset);
+            celestialView.setSunTimes(sunrise, sunset);
+        }
+        editor.apply();
     }
 
     private void showWeatherError(String error) {
@@ -827,5 +842,28 @@ public final class ScreensaverView extends FrameLayout {
 
     private int dp(float value) {
         return Math.round(value * getResources().getDisplayMetrics().density);
+    }
+
+    /** Parses an Open-Meteo ISO local time ("2026-12-04T05:37") to minutes. */
+    private static int parseTimeOfDay(String value, int fallback) {
+        if (value == null) {
+            return fallback;
+        }
+        int separator = value.indexOf('T');
+        String time = separator >= 0 ? value.substring(separator + 1) : value;
+        String[] parts = time.split(":");
+        if (parts.length < 2) {
+            return fallback;
+        }
+        try {
+            int hour = Integer.parseInt(parts[0].trim());
+            int minute = Integer.parseInt(parts[1].trim());
+            if (hour < 0 || hour > 23 || minute < 0 || minute > 59) {
+                return fallback;
+            }
+            return hour * 60 + minute;
+        } catch (NumberFormatException e) {
+            return fallback;
+        }
     }
 }

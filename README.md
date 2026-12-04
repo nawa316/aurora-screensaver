@@ -19,6 +19,9 @@ APK terbaru ada di halaman **[Releases](../../releases/latest)**.
 ## Fitur
 
 - Jam `HH:mm` + detik, tanggal dalam bahasa Indonesia (24 jam).
+- **Busur langit animasi**: matahari bergerak dari terbit ke terbenam dan bulan
+  dari terbenam ke terbit, lengkap dengan jam terbit/terbenam dari Open-Meteo,
+  glow berdenyut, dan bintang berkelip di malam hari.
 - Cuaca saat ini dari **Open-Meteo** (gratis, tanpa API key):
   suhu, suhu terasa, kelembapan, kecepatan angin, label & emoji kondisi.
 - Galeri foto dari folder pilihan lewat **Storage Access Framework**:
@@ -144,6 +147,7 @@ src/com/aurora/screensaver/
   WeatherService.java         klien Open-Meteo (geocoding + forecast)
   Weather.java / WeatherCodes.java
   ScrimView.java              gradasi gelap agar teks terbaca
+  CelestialView.java          busur matahari/bulan + bintang
   Prefs.java
 tools/
   fetch-tools.sh              unduh android.jar, r8, apksig, json
@@ -160,6 +164,7 @@ build.sh
 - Tanpa dependency runtime eksternal; JSON memakai `org.json` bawaan Android.
 - Foto memakai izin persistable `ACTION_OPEN_DOCUMENT_TREE`.
 - Data cuaca: `api.open-meteo.com` dan `geocoding-api.open-meteo.com`.
+  `daily=sunrise,sunset` dipakai untuk posisi matahari/bulan.
 - Screensaver sistem memakai `DreamService` dengan
   `android.permission.BIND_DREAM_SERVICE`; logic UI dipakai bersama lewat
   `ScreensaverView`.

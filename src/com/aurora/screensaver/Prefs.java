@@ -14,6 +14,8 @@ public final class Prefs {
     public static final String KEY_TREE = "tree_uri";
     public static final String KEY_INTERVAL = "interval_seconds";
     public static final String KEY_LAST_WEATHER = "last_weather";
+    public static final String KEY_SUNRISE = "sunrise_minutes";
+    public static final String KEY_SUNSET = "sunset_minutes";
 
     private Prefs() {
     }

@@ -9,5 +9,7 @@ public final class Weather {
     public int code = -1;
     public boolean isDay = true;
     public String time = "";
+    public String sunrise = "";
+    public String sunset = "";
     public long fetchedAt;
 }

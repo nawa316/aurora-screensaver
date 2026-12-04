@@ -84,6 +84,7 @@ public final class WeatherService {
                                     + "latitude=%.4f&longitude=%.4f"
                                     + "&current=temperature_2m,relative_humidity_2m,"
                                     + "apparent_temperature,is_day,weather_code,wind_speed_10m"
+                                    + "&daily=sunrise,sunset&forecast_days=1"
                                     + "&timezone=auto",
                             lat, lon);
                     JSONObject root = new JSONObject(download(url));
@@ -98,6 +99,18 @@ public final class WeatherService {
                     weather.isDay = current.optInt("is_day", 1) == 1;
                     weather.time = current.optString("time", "");
                     weather.fetchedAt = System.currentTimeMillis();
+
+                    JSONObject daily = root.optJSONObject("daily");
+                    if (daily != null) {
+                        JSONArray sunrise = daily.optJSONArray("sunrise");
+                        JSONArray sunset = daily.optJSONArray("sunset");
+                        if (sunrise != null && sunrise.length() > 0) {
+                            weather.sunrise = sunrise.optString(0, "");
+                        }
+                        if (sunset != null && sunset.length() > 0) {
+                            weather.sunset = sunset.optString(0, "");
+                        }
+                    }
 
                     callback.onResult(weather, null);
                 } catch (Exception e) {

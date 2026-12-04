@@ -31,10 +31,11 @@ public final class WeatherTest {
                 } else {
                     System.out.printf(
                             "weather -> %.1f°C (feels %.1f), humidity %d%%, wind %.1f km/h, "
-                                    + "code %d = %s %s, day=%s%n",
+                                    + "code %d = %s %s, day=%s, sunrise=%s, sunset=%s%n",
                             weather.temperature, weather.apparent, weather.humidity,
                             weather.wind, weather.code, WeatherCodes.label(weather.code),
-                            WeatherCodes.emoji(weather.code, weather.isDay), weather.isDay);
+                            WeatherCodes.emoji(weather.code, weather.isDay), weather.isDay,
+                            weather.sunrise, weather.sunset);
                 }
                 weatherDone.countDown();
             }
