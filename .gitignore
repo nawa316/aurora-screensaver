@@ -1,0 +1,18 @@
+# Build output
+build/
+*.apk
+*.aab
+
+# Signing material - never commit keystores
+*.jks
+*.keystore
+
+# Downloaded build tools (run tools/fetch-tools.sh)
+tools/*.jar
+
+# IDE / OS
+.gradle/
+local.properties
+*.iml
+.idea/
+.DS_Store
